@@ -270,9 +270,15 @@
   .theme-fixed:hover { transform: rotate(25deg); }
 
   .tools-bar {
-    display: flex; align-items: center; justify-content: center; gap: 10px; flex-wrap: wrap;
-    padding: 10px 20px; background: var(--bg); border-bottom: 1px solid var(--divider);
+    display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 8px;
+    padding: 10px max(20px, calc((100% - 860px) / 2)); background: var(--bg); border-bottom: 1px solid var(--divider);
   }
+  .tools-bar .tb-info { grid-column: 1 / -1; text-align: center; }
+  .tools-bar .tb-btn {
+    display: flex; align-items: center; justify-content: center; gap: 6px; height: 42px; padding: 0 8px; margin: 0;
+    font-size: 12.5px; line-height: 1.15; text-align: center; white-space: nowrap; text-decoration: none; min-width: 0; overflow: hidden;
+  }
+  .tools-bar .tb-btn .ic { font-size: 15px; line-height: 1; flex: 0 0 auto; }
   .tb-info { font-family: 'Roboto Mono', monospace; font-size: 11px; color: var(--muted); letter-spacing: 0.5px; }
   .tb-btn {
     background: var(--card); color: var(--text-sec);
@@ -765,8 +771,10 @@
     #map { height: 430px; }
     .tl-btn { min-height: 34px; padding: 6px 11px; font-size: 11.5px; }
     .tl-note-area { font-size: 16px; }
-    .tools-bar .tb-info { flex: 1 1 100%; text-align: center; font-size: 10px; }
-    .tools-bar .tb-btn { flex: 1 1 0; min-height: 38px; }
+    .tools-bar { gap: 6px; padding: 10px 16px; }
+    .tools-bar .tb-info { font-size: 10px; line-height: 1.5; }
+    .tools-bar .tb-btn { flex-direction: column; gap: 3px; height: 58px; padding: 0 3px; font-size: 10.5px; white-space: normal; }
+    .tools-bar .tb-btn .ic { font-size: 18px; }
     .sun-row, .sun-axis { grid-template-columns: 52px 1fr 76px; gap: 7px; }
     .sun-row .st { font-size: 9.5px; }
     .row .v { white-space: normal; }
@@ -1526,11 +1534,11 @@ svg.leaflet-image-layer.leaflet-interactive path {
 
 <div class="tools-bar">
   <span class="tb-info">✓ fatto · ★ top · ? da valutare · 📝 nota — tutto salvato su questo dispositivo</span>
-  <button class="tb-btn primary" id="tb-search" type="button">🔎 Cerca un posto</button>
-  <button class="tb-btn primary" id="tb-today" type="button">📍 Oggi</button>
-  <a class="tb-btn" id="tb-share" href="https://wa.me/" target="_blank" rel="noopener" style="text-decoration:none">📤 Condividi valutazioni</a>
-  <button class="tb-btn" id="tb-export" type="button">⬇ Esporta note</button>
-  <button class="tb-btn" id="tb-reset" type="button">↺ Azzera</button>
+  <button class="tb-btn primary" id="tb-today" type="button"><span class="ic">📍</span><span>Oggi</span></button>
+  <button class="tb-btn primary" id="tb-search" type="button"><span class="ic">🔎</span><span>Cerca un posto</span></button>
+  <a class="tb-btn" id="tb-share" href="https://wa.me/" target="_blank" rel="noopener" title="Condividi le valutazioni su WhatsApp"><span class="ic">📤</span><span>Condividi</span></a>
+  <button class="tb-btn" id="tb-export" type="button"><span class="ic">⬇</span><span>Esporta note</span></button>
+  <button class="tb-btn" id="tb-reset" type="button"><span class="ic">↺</span><span>Azzera</span></button>
 </div>
 
 <!-- ══════════════════════════════════════════════════
@@ -3489,8 +3497,8 @@ svg.leaflet-image-layer.leaflet-interactive path {
   $('#tb-reset').addEventListener('click', function () {
     var b = $('#tb-reset');
     if (Date.now() - resetArmed > 4000) {
-      resetArmed = Date.now(); b.textContent = '⚠ Tocca ancora per azzerare';
-      setTimeout(function () { if (Date.now() - resetArmed >= 4000) b.textContent = '↺ Azzera'; }, 4100);
+      resetArmed = Date.now(); b.innerHTML = '<span class="ic">⚠</span><span>Tocca ancora</span>';
+      setTimeout(function () { if (Date.now() - resetArmed >= 4000) b.innerHTML = '<span class="ic">↺</span><span>Azzera</span>'; }, 4100);
       return;
     }
     state = {}; lsSet(STORE, state);

@@ -688,6 +688,50 @@
   .eval-list a { color: var(--text); text-decoration: none; border-bottom: 1px dotted var(--muted); }
   .eval-empty { color: var(--muted); font-size: 13px; }
 
+  /* ───────── RICERCA ───────── */
+  .search-fab {
+    position: fixed; right: calc(16px + env(safe-area-inset-right, 0px)); bottom: calc(16px + env(safe-area-inset-bottom, 0px)); z-index: 1500;
+    width: 54px; height: 54px; border-radius: 50%; border: none; cursor: pointer;
+    background: var(--red); color: #fff; font-size: 22px; line-height: 1;
+    display: flex; align-items: center; justify-content: center; box-shadow: 0 4px 16px rgba(0,0,0,0.4);
+    -webkit-tap-highlight-color: transparent;
+  }
+  .search-fab:focus-visible { outline: 3px solid var(--gold); outline-offset: 2px; }
+  .search-panel {
+    position: fixed; inset: 0; z-index: 2000; display: flex; justify-content: center; align-items: flex-start;
+    padding: calc(12px + env(safe-area-inset-top, 0px)) 12px 12px; background: rgba(5,7,15,0.55);
+    backdrop-filter: blur(2px); -webkit-backdrop-filter: blur(2px);
+  }
+  .search-panel[hidden] { display: none; }
+  .search-box {
+    width: 100%; max-width: 640px; max-height: calc(100vh - 24px); display: flex; flex-direction: column; overflow: hidden;
+    background: var(--card); border: 1px solid var(--divider); border-radius: 14px; box-shadow: var(--shadow);
+  }
+  .search-head { display: flex; gap: 8px; align-items: center; padding: 10px 12px; border-bottom: 1px solid var(--divider); }
+  .search-head input {
+    flex: 1; min-width: 0; background: var(--card2); color: var(--text); border: 1px solid var(--divider); border-radius: 9px;
+    padding: 10px 12px; font: 16px 'Inter', sans-serif;
+  }
+  .search-head input:focus { outline: none; border-color: var(--red); }
+  .search-close { background: none; border: none; color: var(--muted); font-size: 20px; cursor: pointer; padding: 4px 8px; }
+  .search-results { overflow-y: auto; padding: 6px; }
+  .sr-item {
+    display: block; width: 100%; text-align: left; background: none; border: none; border-radius: 9px; padding: 9px 10px;
+    cursor: pointer; color: var(--text); font-family: 'Inter', sans-serif;
+  }
+  .sr-item:hover, .sr-item.sel { background: var(--card2); }
+  .sr-when { font-family: 'Roboto Mono', monospace; font-size: 11px; color: var(--red); letter-spacing: 0.5px; }
+  .sr-title { font-weight: 600; font-size: 14px; line-height: 1.35; margin-top: 1px; }
+  .sr-snip { font-size: 12.5px; color: var(--text-sec); line-height: 1.45; margin-top: 2px; }
+  .sr-item mark { background: rgba(242,193,78,0.38); color: inherit; border-radius: 2px; padding: 0 1px; }
+  .sr-empty, .sr-hint { padding: 14px 12px; color: var(--muted); font-size: 13px; line-height: 1.5; }
+  .flash { animation: flash 2.4s ease-out; }
+  @keyframes flash {
+    0%, 35% { box-shadow: 0 0 0 3px var(--gold); background: rgba(242,193,78,0.12); border-radius: 10px; }
+    100% { box-shadow: 0 0 0 0 transparent; }
+  }
+  @media (prefers-reduced-motion: reduce) { .flash { animation: none; outline: 3px solid var(--gold); } }
+
   footer { text-align: center; padding: 34px 20px 50px; color: var(--muted); font-size: 12px; border-top: 1px solid var(--divider); }
   footer .big { font-family: 'Bebas Neue', sans-serif; font-size: 26px; letter-spacing: 3px; color: var(--text); }
 
@@ -733,6 +777,7 @@
     .meta-item .val { font-size: 21px; }
   }
   @media print {
+    .search-fab, .search-panel,
     .day-nav, .legend, .tools-bar, .theme-fixed, .snow, #map, .map-filters, .tl-controls { display: none !important; }
     body { background: #fff; color: #111; }
   }
@@ -1481,6 +1526,7 @@ svg.leaflet-image-layer.leaflet-interactive path {
 
 <div class="tools-bar">
   <span class="tb-info">✓ fatto · ★ top · ? da valutare · 📝 nota — tutto salvato su questo dispositivo</span>
+  <button class="tb-btn primary" id="tb-search" type="button">🔎 Cerca un posto</button>
   <button class="tb-btn primary" id="tb-today" type="button">📍 Oggi</button>
   <a class="tb-btn" id="tb-share" href="https://wa.me/" target="_blank" rel="noopener" style="text-decoration:none">📤 Condividi valutazioni</a>
   <button class="tb-btn" id="tb-export" type="button">⬇ Esporta note</button>
@@ -3020,6 +3066,17 @@ svg.leaflet-image-layer.leaflet-interactive path {
   <p style="margin-top:10px"><a href="../california/">← L'altro viaggio: Route 66</a></p>
 </footer>
 
+<button class="search-fab" id="search-fab" type="button" aria-label="Cerca un posto nell'itinerario" title="Cerca un posto (tasto /)">🔎</button>
+<div class="search-panel" id="search-panel" hidden>
+  <div class="search-box" role="dialog" aria-label="Cerca nell'itinerario">
+    <div class="search-head">
+      <input type="search" id="search-input" placeholder="Cerca un posto: Soho, Covent Garden, funivia…" autocomplete="off" enterkeyhint="search" aria-label="Cerca un posto">
+      <button type="button" class="search-close" id="search-close" aria-label="Chiudi la ricerca">✕</button>
+    </div>
+    <div class="search-results" id="search-results" role="listbox"></div>
+  </div>
+</div>
+
 <div class="toast" id="toast" role="status" aria-live="polite"></div>
 
 <script>
@@ -3593,6 +3650,142 @@ svg.leaflet-image-layer.leaflet-interactive path {
   })();
 
   window.__ldnTheme = isLight;
+})();
+</script>
+
+<script>
+// ── Ricerca: un posto → giorno, ora e tappa dell'itinerario
+(function () {
+  'use strict';
+  var DAYS = { g1: 'Ven 4', g2: 'Sab 5', g3: 'Dom 6', g4: 'Lun 7', g5: 'Mar 8', g6: 'Mer 9' };
+  var SECTIONS = { prenotazioni: 'Prenotazioni', trasporti: 'Trasporti', aeroporti: 'Aeroporti', natale: 'Natale',
+    musica: 'Vinili & musica', shopping: 'Shopping & makeup', mangiare: 'Cosa mangiare', info: 'Info pratiche', app: 'App' };
+  var EXTRA = '.rs-item, #natale tbody tr, #mangiare tbody tr, #shopping .card, #info .card, #app .card, ' +
+    '#trasporti .card, #aeroporti .opt, #aeroporti .card, #prenotazioni .book-item';
+  var panel = document.getElementById('search-panel'), input = document.getElementById('search-input'),
+      list = document.getElementById('search-results');
+  if (!panel || !input || !list) return;
+  var INDEX = null, current = [], sel = 0;
+
+  function esc(t) { return String(t).replace(/[&<>"]/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]; }); }
+  // minuscole e senza accenti, carattere per carattere (stessa lunghezza dell'originale, per evidenziare)
+  function fold(str) {
+    var out = '';
+    for (var i = 0; i < str.length; i++) {
+      var c = str[i], code = str.charCodeAt(i);
+      if (code >= 0xD800 && code <= 0xDFFF) { out += c; continue; }
+      var f = c.normalize ? c.normalize('NFD').charAt(0) : c;
+      out += f.toLowerCase().charAt(0) || c;
+    }
+    return out;
+  }
+  function textOf(el, drop) {
+    var c = el.cloneNode(true);
+    c.querySelectorAll('.tl-controls, .tl-note-wrap, .map-links, .badge' + (drop ? ', ' + drop : '')).forEach(function (x) { x.remove(); });
+    return c.textContent.replace(/\s+/g, ' ').trim();
+  }
+  function add(el, when, title, body, weight) {
+    INDEX.push({ el: el, when: when, title: title, body: body, ft: fold(title), fb: fold(body), w: weight });
+  }
+  function build() {
+    INDEX = [];
+    document.querySelectorAll('.day-section').forEach(function (sec) {
+      var day = DAYS[sec.id] || '';
+      sec.querySelectorAll('.timeline > .tl-item, .timeline > .alt-box, .timeline > .rain-box').forEach(function (el) {
+        var t = el.querySelector('.tl-time'), ti = el.querySelector('.tl-title'), title;
+        if (ti) title = textOf(ti);
+        else { var st = el.querySelector('strong'); title = st ? st.textContent.replace(/\s+/g, ' ').trim() : ''; }
+        var when = day + ' · ' + (t ? t.textContent.trim() : (el.classList.contains('rain-box') ? 'se piove' : 'alternativa'));
+        add(el, when, title, textOf(el, '.tl-time, .tl-title' + (ti ? '' : ', strong:first-child')), 2);
+      });
+    });
+    document.querySelectorAll(EXTRA).forEach(function (el) {
+      var s = el.closest('section'), name = (s && SECTIONS[s.id]) || 'Altro';
+      var h = el.querySelector('.r-name, h3, .o-name, .b-name, td strong');
+      var title = h ? h.textContent.replace(/\s+/g, ' ').trim() : '';
+      add(el, name, title, textOf(el), 1);
+    });
+  }
+  function words() { return fold(input.value.trim()).split(/\s+/).filter(Boolean); }
+  function search(ws) {
+    var res = [];
+    INDEX.forEach(function (it, idx) {
+      if (it.el.closest('.tab-panel:not(.on)')) return;
+      for (var i = 0; i < ws.length; i++) if (it.ft.indexOf(ws[i]) < 0 && it.fb.indexOf(ws[i]) < 0) return;
+      var inTitle = ws.every(function (w) { return it.ft.indexOf(w) >= 0; });
+      res.push({ it: it, score: (inTitle ? 10 : 0) + it.w, idx: idx });
+    });
+    res.sort(function (a, b) { return b.score - a.score || a.idx - b.idx; });
+    return res.slice(0, 30);
+  }
+  function mark(str, ws) {
+    var f = fold(str), m = [];
+    ws.forEach(function (w) { var i = 0; while ((i = f.indexOf(w, i)) >= 0) { m.push([i, i + w.length]); i += w.length; } });
+    m.sort(function (a, b) { return a[0] - b[0]; });
+    var out = '', pos = 0;
+    m.forEach(function (r) { if (r[0] < pos) return; out += esc(str.slice(pos, r[0])) + '<mark>' + esc(str.slice(r[0], r[1])) + '</mark>'; pos = r[1]; });
+    return out + esc(str.slice(pos));
+  }
+  function snip(it, ws) {
+    var i = -1;
+    ws.forEach(function (w) { var k = it.fb.indexOf(w); if (k >= 0 && (i < 0 || k < i)) i = k; });
+    if (i < 0) i = 0;
+    var a = Math.max(0, i - 50), b = Math.min(it.body.length, i + 120);
+    return (a > 0 ? '…' : '') + it.body.slice(a, b) + (b < it.body.length ? '…' : '');
+  }
+  function render() {
+    var ws = words(); sel = 0;
+    if (!ws.length) {
+      current = [];
+      list.innerHTML = '<div class="sr-hint">Scrivi un posto o una parola (Soho, Covent Garden, Chinatown, funivia, roast, vinili…): ti dico in che giorno e a che ora è, e toccando il risultato ci arrivi.</div>';
+      return;
+    }
+    current = search(ws);
+    if (!current.length) { list.innerHTML = '<div class="sr-empty">Nessuna tappa con "' + esc(input.value.trim()) + '". Prova con un\'altra parola o un pezzo del nome.</div>'; return; }
+    list.innerHTML = current.map(function (r, i) {
+      return '<button type="button" role="option" class="sr-item' + (i === 0 ? ' sel' : '') + '" data-i="' + i + '">' +
+        '<div class="sr-when">' + esc(r.it.when) + '</div>' +
+        '<div class="sr-title">' + mark(r.it.title || r.it.when, ws) + '</div>' +
+        '<div class="sr-snip">' + mark(snip(r.it, ws), ws) + '</div></button>';
+    }).join('');
+  }
+  function select(i) {
+    var items = list.querySelectorAll('.sr-item'); if (!items.length) return;
+    sel = (i + items.length) % items.length;
+    items.forEach(function (b, k) { b.classList.toggle('sel', k === sel); });
+    items[sel].scrollIntoView({ block: 'nearest' });
+  }
+  function open() {
+    if (!INDEX) build();
+    panel.hidden = false; document.body.style.overflow = 'hidden';
+    render(); input.focus(); input.select();
+  }
+  function close() { panel.hidden = true; document.body.style.overflow = ''; }
+  function go(i) {
+    var r = current[i]; if (!r) return;
+    close();
+    var el = r.it.el;
+    var y = el.getBoundingClientRect().top + window.pageYOffset - Math.round(window.innerHeight * 0.25);
+    window.scrollTo({ top: Math.max(0, y), behavior: 'smooth' });
+    el.classList.remove('flash'); void el.offsetWidth; el.classList.add('flash');
+    setTimeout(function () { el.classList.remove('flash'); }, 2500);
+  }
+  document.getElementById('search-fab').addEventListener('click', open);
+  var tb = document.getElementById('tb-search'); if (tb) tb.addEventListener('click', open);
+  document.getElementById('search-close').addEventListener('click', close);
+  panel.addEventListener('click', function (e) { if (e.target === panel) close(); });
+  input.addEventListener('input', render);
+  input.addEventListener('keydown', function (e) {
+    if (e.key === 'ArrowDown') { e.preventDefault(); select(sel + 1); }
+    else if (e.key === 'ArrowUp') { e.preventDefault(); select(sel - 1); }
+    else if (e.key === 'Enter') { e.preventDefault(); go(sel); }
+    else if (e.key === 'Escape') { close(); }
+  });
+  list.addEventListener('click', function (e) { var b = e.target.closest('.sr-item'); if (b) go(+b.getAttribute('data-i')); });
+  document.addEventListener('keydown', function (e) {
+    if (e.key === '/' && panel.hidden && !/^(INPUT|TEXTAREA|SELECT)$/.test((e.target.tagName || ''))) { e.preventDefault(); open(); }
+    else if (e.key === 'Escape' && !panel.hidden) close();
+  });
 })();
 </script>
 

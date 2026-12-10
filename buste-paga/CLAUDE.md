@@ -8,7 +8,8 @@ D usa lo strumento nel suo ambito lavorativo e vuole che sia **affidabile**: ogn
 ## Privacy
 
 Il repo è pubblico e tutta la cartella è pubblicata su GitHub Pages dal workflow `deploy-pages.yml` (solo da `main`).
-Le buste paga contengono dati personali: **tutto resta nel browser**. PDF e dati letti in IndexedDB (`rh-payslip`, store `slips` e `pdfs`), tema in `localStorage` (`rh-payslip-theme`). Nessuna chiamata a server, niente analytics. Se IndexedDB non è disponibile (navigazione privata) i dati restano solo in memoria e un messaggio lo dice.
+Le buste paga contengono dati personali: **tutto resta nel browser**. PDF e dati letti in IndexedDB (`rh-payslip`, store `slips` e `pdfs`), tema in `localStorage` (`rh-payslip-theme`). Nessuna chiamata a server, niente analytics. D: "tutte le buste paga che carico non deve vederle nessuno, nemmeno tu".
+Per garantirlo la pagina ha una Content-Security-Policy (`<meta http-equiv>` in `index.html`) che permette collegamenti solo allo stesso sito (`connect-src 'self'`, niente `form-action`): anche per sbaglio il browser non può mandare dati altrove. I caratteri (Inter variabile e IBM Plex Mono, licenza OFL in `fonts/`) sono inclusi nella cartella, non presi da Google Fonts. Non aggiungere CDN, font, script o immagini da altri siti: la policy li bloccherebbe, ed è giusto così. Se IndexedDB non è disponibile (navigazione privata) i dati restano solo in memoria e un messaggio lo dice.
 Non mettere mai dati personali veri nel codice o in `esempi/`: le buste d'esempio sono inventate (DEMO ALEX, PROVA GIULIA, codici fiscali e IBAN finti).
 
 ## File
@@ -19,6 +20,7 @@ Non mettere mai dati personali veri nel codice o in `esempi/`: le buste d'esempi
 - `js/voci.js` (`BPVoci.lookup(desc)`): glossario di circa 70 voci con spiegazione in italiano semplice; vince la prima regola che corrisponde, quindi l'ordine conta (le più specifiche prima, `retr` per ultima). Categorie in `CATS`.
 - `js/analyze.js` (`BPAnalyze.analyze(cur, prev)`): tutti i controlli e il confronto. Restituisce `findings` (`sev`: err / warn / info / ok, con `ref` per evidenziare nel PDF), `rows` (voce per voce: new / gone / changed / same), `counters`, `parts` (da cosa viene la variazione del netto), `verified`, `summary`.
 - `js/app.js`: interfaccia (Analisi, Archivio, menu, PDF affiancato con evidenziazione, correzioni a mano, CSV).
+- `fonts/`: Inter (variabile, pesi 100–900) e IBM Plex Mono 400/500, solo alfabeto latino, con le licenze.
 - `vendor/pdfjs/`: pdf.js 4.10.38 (build "legacy", licenza Apache 2.0 in `LICENSE`), caricato con `import()` solo quando serve. `package.json` con `"type":"module"` serve per usarlo anche in Node nei test.
 - `esempi/`: buste inventate usate da "Prova con buste d'esempio" e dai test. Si rigenerano con `node buste-paga/test/make-fixtures.js` (serve Playwright).
 - `test/analisi.test.js`: test con `node --test buste-paga/test/*.test.js`. Da far passare dopo ogni modifica a lettura o controlli.

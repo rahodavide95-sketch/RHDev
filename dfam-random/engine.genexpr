@@ -12,11 +12,6 @@
 // Le History si leggono tutte all'inizio e si scrivono tutte alla fine,
 // cosi il risultato non dipende da quando gen~ aggiorna i valori.
 
-hash3(s, i, k) {
-	x = sin(s * 12.9898 + i * 78.233 + k * 37.719 + 0.618) * 43758.5453;
-	return x - floor(x);
-}
-
 Param steprate(1);     // 0 = 1/8, 1 = 1/16, 2 = 1/32, 3 = 1/8T, 4 = 1/16T
 Param plen(16);        // passi del pattern, 1..64
 Param density(50);     // % di step che suonano
@@ -88,36 +83,50 @@ wsm = 0;
 k = 0;
 lp = 0;
 sdur = 1;
+h1 = 0;
+h2 = 0;
+h3 = 0;
+h4 = 0;
 
 // 1. pattern di partenza dal seed
 sd = floor(seed);
 if (sd != lastseed) {
-	for (i = 0; i < 64; i += 1) {
-		poke(dact, hash3(sd, i, 1), i);
-		poke(dcv, hash3(sd, i, 2), i);
-		poke(drat, hash3(sd, i, 3), i);
-		poke(dnum, hash3(sd, i, 4), i);
+	for (i = 0; i < 64; i = i + 1) {
+		h1 = sin(sd * 12.9898 + i * 78.233 + 38.337) * 43758.5453;
+		h2 = sin(sd * 12.9898 + i * 78.233 + 76.056) * 43758.5453;
+		h3 = sin(sd * 12.9898 + i * 78.233 + 113.775) * 43758.5453;
+		h4 = sin(sd * 12.9898 + i * 78.233 + 151.494) * 43758.5453;
+		poke(dact, h1 - floor(h1), i);
+		poke(dcv, h2 - floor(h2), i);
+		poke(drat, h3 - floor(h3), i);
+		poke(dnum, h4 - floor(h4), i);
 	}
 	lastseed = sd;
 }
 
-// 2. trasporto: la rampa avanza solo quando Live suona
+// 2. trasporto: la rampa avanza solo quando Live suona.
+// plugphasor~ vale 0 esatto a trasporto fermo: quei campioni non contano come movimento
+// (se un giro del beat cade proprio su 0, il campione dopo lo riconosce comunque).
+// La rampa puo avanzare a ogni campione o a blocchi: vale tutto sotto un quarto di beat.
+valid = ph != 0;
 d = ph - hprevph;
 wrapped = d < -0.5;
 dd = wrapped ? d + 1 : d;
-fwd = dd > 0 && dd < 0.001;
+// a trasporto fermo la rampa e' 0: il primo valore diverso da 0 vuol dire che Live e' partito
+fwd = valid && ((dd > 0 && dd < 0.25) || !hwasrun);
 still = fwd ? 0 : min(hstill + 1, 100000);
-runnow = still < 256;
+runnow = still < 4096;
 starting = fwd && !hwasrun;
+newprevph = valid ? ph : hprevph;
 
 if (starting) {
 	beats = 0;
-	binc = dd;
-} else if (fwd) {
-	if (wrapped) {
-		beats = beats + 1;
-	}
-	binc = binc + (dd - binc) * 0.01;
+} else if (fwd && wrapped) {
+	beats = beats + 1;
+}
+// avanzamento medio per campione (anche quando la rampa sale a blocchi), per la durata degli impulsi
+if (runnow) {
+	binc = binc + ((fwd ? dd : 0) - binc) * 0.0005;
 }
 
 // 3. posizione in step, con swing sugli step dispari
@@ -140,7 +149,7 @@ gs = pair * 2 + k;
 
 if (starting) {
 	// il pattern riparte dal primo step quando premi Play
-	gs0 = lp > 0.1 ? gs + 1 : gs;
+	gs0 = lp * sdur / spb > 0.05 ? gs + 1 : gs;
 	prevgs = -1000000;
 }
 
@@ -174,7 +183,8 @@ if (fwd) {
 			rmax = clamp(floor(ratchetmax + 0.5), 0, 2) + 2;
 			nsub = 2 + floor(pn * (rmax - 1));
 		}
-		late = lp > 0.1;
+		// uno step trovato gia a meta (partenza o salto) non suona: tolleranza di 1/20 di beat
+		late = lp * sdur / spb > 0.05;
 		curact = act && !late;
 		curn = nsub;
 		prevsub = 0;
@@ -221,7 +231,7 @@ out2 = ts == 0 ? cvval : tval;
 out3 = runnow ? idx + 1 : 0;
 
 // 8. stato per il prossimo campione
-hprevph = ph;
+hprevph = newprevph;
 hstill = still;
 hwasrun = runnow;
 hbeats = beats;

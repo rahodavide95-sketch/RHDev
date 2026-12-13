@@ -25,7 +25,8 @@ test("densita 100%: un impulso esatto per ogni sedicesimo", () => {
   const on = onsets(out.R);
   assert.equal(on.length, 32);
   assert.equal(on[0], 1); // la rampa parte da 0: il primo campione che avanza e' il numero 1
-  for (let k = 1; k < on.length; k++) assert.equal(on[k], k * SIXTEENTH);
+  // sull'inizio di ogni beat la rampa vale 0 esatto: quel colpo arriva un campione dopo
+  for (let k = 1; k < on.length; k++) assert.ok(Math.abs(on[k] - k * SIXTEENTH) <= 1, `onset ${k}: ${on[k]}`);
   // impulsi da 10 ms
   assert.ok(highLengths(out.R).every((len) => len === 480));
   // livello 75% sull'uscita R, niente impulsi su L
@@ -84,7 +85,7 @@ test("swing 66%: gli step dispari arrivano in ritardo", () => {
   const expectedOdd = Math.ceil((1 + s) * SIXTEENTH - 1e-9);
   for (const i of on.slice(1)) {
     const inPair = i % (2 * SIXTEENTH);
-    assert.ok(inPair === 0 || Math.abs(inPair - expectedOdd) <= 1, `onset fuori griglia: ${inPair}`);
+    assert.ok(inPair <= 1 || Math.abs(inPair - expectedOdd) <= 1, `onset fuori griglia: ${inPair}`);
   }
   assert.equal(on.filter((i) => Math.abs((i % (2 * SIXTEENTH)) - expectedOdd) <= 1).length, 8);
 });
@@ -93,7 +94,7 @@ test("ratchet x2 al 100%: due colpi per step, a meta step", () => {
   const out = render(engine({ density: 100, ratchet: 100, ratchetmax: 0 }), [{ play: true, beats: 2 }]);
   const on = onsets(out.R);
   assert.equal(on.length, 16);
-  for (let k = 1; k < on.length; k++) assert.equal(on[k], k * (SIXTEENTH / 2));
+  for (let k = 1; k < on.length; k++) assert.ok(Math.abs(on[k] - k * (SIXTEENTH / 2)) <= 1);
 });
 
 test("ratchet x4 veloci: l'impulso si accorcia e resta un buco tra i colpi", () => {
@@ -108,7 +109,9 @@ test("ratchet x4 veloci: l'impulso si accorcia e resta un buco tra i colpi", () 
   for (let k = 1; k < on.length; k++) {
     const gap = on[k] - on[k - 1];
     assert.ok(gap >= 499, `colpi troppo vicini: ${gap}`);
-    assert.ok(lens[k - 1] <= gap / 2 + 1, `impulso di ${lens[k - 1]} campioni con colpi a ${gap}`);
+    assert.ok(lens[k - 1] < gap, `impulsi attaccati: ${lens[k - 1]} campioni con colpi a ${gap}`);
+    // dopo il primo beat il device conosce il tempo e accorcia gli impulsi
+    if (on[k] > 16000) assert.ok(lens[k - 1] <= gap / 2 + 1, `impulso di ${lens[k - 1]} campioni con colpi a ${gap}`);
   }
   assert.ok(lens.some((len) => len <= 251), "nessun colpo x4 accorciato");
 });
@@ -117,7 +120,7 @@ test("terzine 1/8T: un colpo ogni 8000 campioni", () => {
   const out = render(engine({ density: 100, steprate: 3 }), [{ play: true, beats: 2 }]);
   const on = onsets(out.R);
   assert.equal(on.length, 6);
-  for (let k = 1; k < on.length; k++) assert.equal(on[k], k * 8000);
+  for (let k = 1; k < on.length; k++) assert.ok(Math.abs(on[k] - k * 8000) <= 1);
 });
 
 test("stop: nessun impulso a trasporto fermo, e alla ripartenza riparte dallo step 1", () => {
@@ -135,9 +138,9 @@ test("stop: nessun impulso a trasporto fermo, e alla ripartenza riparte dallo st
     const during = on.filter((i) => i >= stopSample && i < restart);
     assert.deepEqual(during, [], `impulsi a trasporto fermo (stop a ${stopAt})`);
     const after = on.filter((i) => i >= restart);
-    assert.equal(after[0], restart + 1);
-    assert.equal(out.step[restart + 1], 1);
-    assert.equal(out.step[stopSample + 300], 0, "a trasporto fermo lo step mostrato torna a 0");
+    assert.ok(after[0] === restart + 1 || after[0] === restart + 2, `ripartenza a ${after[0] - restart}`);
+    assert.equal(out.step[after[0]], 1);
+    assert.equal(out.step[stopSample + 5000], 0, "a trasporto fermo lo step mostrato torna a 0");
   }
 });
 
@@ -231,4 +234,42 @@ test("uscita mono (L+R): impulsi uguali sui due canali, livello pieno sull'uscit
   assert.equal(onsets(mono).length, 8);
   assert.ok(Math.abs(mono.reduce((a, b) => Math.max(a, b), 0) - 0.75) < 1e-9);
   assert.ok(mono.every((v) => v === 0 || Math.abs(v - 0.75) < 1e-9), "nella modalita mono non passa la CV");
+});
+
+// Se plugphasor~ dentro Live avanzasse a blocchi (per esempio ogni 64 campioni) invece che a ogni campione,
+// il device deve funzionare lo stesso.
+for (const stair of [64, 512]) {
+  test(`rampa a blocchi di ${stair} campioni: suona a tempo`, () => {
+    const out = render(engine({ density: 100 }), [{ play: true, beats: 8 }], { stair });
+    const on = onsets(out.R);
+    assert.equal(on.length, 32);
+    for (let k = 1; k < on.length; k++) {
+      const late = on[k] - k * SIXTEENTH;
+      assert.ok(late >= 0 && late <= stair + 1, `onset ${k} in ritardo di ${late}`);
+    }
+    assert.ok(highLengths(out.R).every((len) => len === 480));
+  });
+
+  test(`rampa a blocchi di ${stair} campioni: stop e ripartenza`, () => {
+    const segs = [{ play: true, beats: 2.6 }, { play: false, seconds: 1 }, { play: true, beats: 1 }];
+    const out = render(engine({ density: 100 }), segs, { stair });
+    const on = onsets(out.R);
+    const stopSample = Math.round(2.6 * BEAT);
+    const restart = stopSample + SR;
+    assert.deepEqual(on.filter((i) => i >= stopSample && i < restart), []);
+    const after = on.filter((i) => i >= restart);
+    assert.ok(after[0] - restart <= 2 * stair + 2, `ripartenza in ritardo di ${after[0] - restart}`);
+    assert.equal(after.length, 4);
+  });
+}
+
+test("rampa a blocchi con ratchet x4 veloci: nessun colpo perso", () => {
+  const out = render(engine({ density: 100, ratchet: 100, ratchetmax: 2, steprate: 2 }), [
+    { play: true, beats: 4, bpm: 180 },
+  ], { stair: 64 });
+  const on = onsets(out.R);
+  const lens = highLengths(out.R);
+  assert.equal(lens.length, on.length);
+  for (let k = 1; k < on.length; k++) assert.ok(on[k] - on[k - 1] >= 400, `colpi a ${on[k] - on[k - 1]}`);
+  assert.ok(on.length >= 32 * 2);
 });

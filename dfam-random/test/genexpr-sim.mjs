@@ -84,7 +84,8 @@ export function mulberry32(seed) {
 
 // Simula plugphasor~: rampa 0..1 per beat mentre Live suona, 0 a trasporto fermo.
 // segments: [{ play: true, beats: 8, startBeat: 0, bpm: 120 }, { play: false, seconds: 1 }]
-export function render(engine, segments, { samplerate = 48000, onSample } = {}) {
+// stair: se > 1, la fase si aggiorna solo ogni "stair" campioni (rampa a blocchi).
+export function render(engine, segments, { samplerate = 48000, onSample, stair = 1 } = {}) {
   const out = { L: [], R: [], step: [] };
   let n = 0;
   for (const seg of segments) {
@@ -94,7 +95,8 @@ export function render(engine, segments, { samplerate = 48000, onSample } = {}) 
       const total = Math.round(seg.beats * sampsPerBeat);
       const startSamp = (seg.startBeat ?? 0) * sampsPerBeat;
       for (let i = 0; i < total; i++) {
-        const pos = (startSamp + i) / sampsPerBeat;
+        const held = stair > 1 ? i - ((n + i - i) % stair) : i;
+        const pos = (startSamp + Math.max(held, 0)) / sampsPerBeat;
         const ph = pos - Math.floor(pos);
         push(ph);
       }

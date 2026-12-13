@@ -23,8 +23,7 @@ Il modo più semplice prende il posto di **CV Clock Out**, sulla stessa uscita m
    Se restano accesi tutti e due, il DFAM riceve impulsi doppi.
 3. Crea una **traccia audio** nuova e trascinaci il device.
 4. Imposta la traccia:
-   - **Audio From**: No Input
-   - **Monitor**: In
+   - **Audio From**: No Input (Live nasconde il Monitor: va bene così, il device genera il segnale da solo)
    - **Audio To**: Ext. Out, poi l'uscita del clock (4)
    - volume a **0 dB**, pan al centro
 5. Sul device lascia **Trigger su** su **L+R (mono)**: è l'impostazione di partenza.

@@ -37,9 +37,9 @@ CONTROLS = [
     ("glide", "dial", "Glide", "Glide", 0, 500, 0, 2, None, [300, 85, DIAL_W, DIAL_H]),
     ("cvsteps", "numbox", "CV Steps", "Gradini", 0, 24, 0, 0, None, [350, 99, 44, 15]),
     # USCITA
-    ("trglevel", "dial", "Level", "Livello", 0, 100, 80, 5, None, [420, 17, DIAL_W, DIAL_H]),
+    ("trglevel", "dial", "Level", "Livello", 0, 100, 75, 5, None, [420, 17, DIAL_W, DIAL_H]),
     ("pwidth", "dial", "Pulse Width", "Impulso", 1, 50, 10, 2, None, [470, 17, DIAL_W, DIAL_H]),
-    ("trigside", "menu", "Trigger Out", "Trigger su", None, None, 1, None, ["L (Out 3)", "R (Out 4)"], [420, 99, 94, 15]),
+    ("trigside", "menu", "Trigger Out", "Trigger su", None, None, 2, None, ["L", "R", "L+R (mono)"], [420, 99, 94, 15]),
 ]
 
 # Etichette in presentazione: (testo, rettangolo, dimensione font)
@@ -57,7 +57,7 @@ LABELS = [
     ("L", [534, 120, 12, 13], 9.0),
     ("R", [548, 120, 12, 13], 9.0),
     ("Step", [564, 17, 30, 13], 9.0),
-    ("Traccia audio → Audio To: Ext. Out 3/4, volume 0 dB. Impulsi al DFAM su ADV/CLOCK, CV a scelta su VCO, VELOCITY o VCF.",
+    ("Traccia audio → Audio To: l'uscita collegata ad ADV/CLOCK (es. Ext. Out 4), volume 0 dB. Non mandarla al Master.",
      [8, 146, 580, 14], 9.0),
 ]
 

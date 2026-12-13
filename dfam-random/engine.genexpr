@@ -3,6 +3,8 @@
 // in1  : fase del beat da plugphasor~ (rampa 0..1 per ogni quarto, 0 a trasporto fermo)
 // out1 : canale L della traccia
 // out2 : canale R della traccia
+//        (con trigside = 2 gli impulsi vanno su tutti e due: per le uscite mono di Live,
+//         che sommano L e R e abbassano di 6 dB, il livello resta quello impostato)
 // out3 : step corrente del pattern (1..N), 0 a trasporto fermo
 //
 // Un canale porta gli impulsi di trigger (per ADV/CLOCK o TRIGGER del DFAM),
@@ -29,8 +31,8 @@ Param cvoffset(0);     // % di spostamento della CV (-100..100)
 Param cvsteps(0);      // 0 = CV continua, 2..24 = CV a gradini
 Param glide(0);        // ms di portamento della CV
 Param pwidth(10);      // ms di durata dell'impulso
-Param trglevel(80);    // % di livello dell'impulso
-Param trigside(1);     // 0 = impulsi su L, 1 = impulsi su R
+Param trglevel(75);    // % di livello dell'impulso
+Param trigside(2);     // 0 = impulsi su L, 1 = impulsi su R, 2 = impulsi su L e R (uscita mono)
 
 Data dact(64);
 Data dcv(64);
@@ -213,9 +215,9 @@ gm = glide > 0 ? 1 - exp(-3 / max(mstosamps(glide), 1)) : 1;
 cvval = cvval + (cvtgt - cvval) * gm;
 
 // 7. uscite
-ts = trigside > 0.5;
-out1 = ts ? cvval : tval;
-out2 = ts ? tval : cvval;
+ts = floor(trigside + 0.5);
+out1 = ts == 1 ? cvval : tval;
+out2 = ts == 0 ? cvval : tval;
 out3 = runnow ? idx + 1 : 0;
 
 // 8. stato per il prossimo campione

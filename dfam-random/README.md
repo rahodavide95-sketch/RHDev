@@ -10,33 +10,48 @@ non serve un convertitore MIDI→CV.
 ## Cosa ti serve
 
 - Ableton Live 11 o 12 **Suite** (oppure Standard con Max for Live)
-- Apollo Twin X: uscite **Line Out 3** e **Line Out 4**
+- Apollo Twin X: **Line Out 4** (e **Line Out 3** se vuoi anche la CV)
 - DFAM, con **ADV/CLOCK** collegato a Line Out 4
 
 ## Installazione
 
+Il modo più semplice prende il posto di **CV Clock Out**, sulla stessa uscita mono che usi per il clock
+(per esempio Ext. Out **4**, che nelle impostazioni audio di Live può avere un nome come "4 CLOCK").
+
 1. Scarica [`DFAM Random.amxd`](DFAM%20Random.amxd) e mettilo in una cartella della User Library di Live.
-2. Crea una **traccia audio** e trascinaci il device.
-3. Imposta la traccia:
+2. Spegni **CV Clock Out** con il pulsante tondo in alto a sinistra del device, senza cancellarlo.
+   Se restano accesi tutti e due, il DFAM riceve impulsi doppi.
+3. Crea una **traccia audio** nuova e trascinaci il device.
+4. Imposta la traccia:
    - **Audio From**: No Input
-   - **Audio To**: Ext. Out, poi **3/4**
+   - **Monitor**: In
+   - **Audio To**: Ext. Out, poi l'uscita del clock (4)
    - volume a **0 dB**, pan al centro
-4. Spegni l'altra sorgente di clock che usavi su Out 4, altrimenti il DFAM riceve impulsi doppi.
-5. Lascia il DFAM in **RUN**. Secondo una risposta sul forum Moog, con ADV/CLOCK collegato il clock interno si stacca
+5. Sul device lascia **Trigger su** su **L+R (mono)**: è l'impostazione di partenza.
+6. Lascia il DFAM in **RUN**. Secondo una risposta sul forum Moog, con ADV/CLOCK collegato il clock interno si stacca
    e ogni impulso fa avanzare di uno step: verificalo sul tuo.
-6. Premi Play in Live.
+7. Premi Play in Live.
 
 La traccia **non deve andare al Master**: gli impulsi sono click forti e non devono arrivare alle casse.
+Per tornare al clock regolare spegni la traccia di DFAM Random e riaccendi CV Clock Out.
 
-### Collegamenti
+### Perché "L+R (mono)"
+
+Quando una traccia stereo va su un'uscita mono, Live somma L e R e abbassa di 6 dB. Con **L+R (mono)** gli impulsi
+sono uguali sui due canali, quindi sull'uscita mono arrivano al livello impostato. In questa modalità la CV non esce.
+
+### Con la CV casuale (due uscite)
+
+Per usare anche la CV ti servono due uscite: in **Impostazioni → Audio → Output Config** accendi **3/4** come coppia
+stereo, manda la traccia su **Ext. Out 3/4** e scegli **Trigger su: R**.
 
 | Uscita Apollo | Canale del device | Jack del DFAM |
 |---|---|---|
 | Line Out 4 | R: impulsi | **ADV/CLOCK** (avanza di uno step e lo suona) |
-| Line Out 3 | L: CV casuale (facoltativa) | **VCO 1 CV**, **VCO 2 CV**, **VELOCITY** o **VCF MOD** |
+| Line Out 3 | L: CV casuale | **VCO 1 CV**, **VCO 2 CV**, **VELOCITY** o **VCF MOD** |
 
-Con **Trigger su** puoi scambiare i due canali. Se preferisci che il DFAM non avanzi nella sua sequenza,
-collega gli impulsi a **TRIGGER** invece che ad ADV/CLOCK: suona lo step corrente senza passare al successivo.
+Se preferisci che il DFAM non avanzi nella sua sequenza, collega gli impulsi a **TRIGGER** invece che ad ADV/CLOCK:
+suona lo step corrente senza passare al successivo.
 
 ## Controlli
 
@@ -68,9 +83,9 @@ collega gli impulsi a **TRIGGER** invece che ad ADV/CLOCK: suona lo step corrent
 
 | Controllo | Cosa fa |
 |---|---|
-| Livello | ampiezza degli impulsi. Se il DFAM non avanza, alzalo |
+| Livello | ampiezza degli impulsi (75% di partenza). Se il DFAM non avanza, alzalo |
 | Impulso | durata dell'impulso in ms (10 ms di partenza). Con i ratchet veloci si accorcia da solo per lasciare uno spazio tra i colpi |
-| Trigger su | su quale canale vanno gli impulsi; la CV va sull'altro |
+| Trigger su | L+R (mono): impulsi su tutti e due i canali, per un'uscita mono. L o R: impulsi su quel canale e CV sull'altro |
 
 I due indicatori mostrano i canali L e R; **Step** mostra lo step del pattern in corso.
 
@@ -82,10 +97,10 @@ quanti colpi fare e il valore della CV. A ogni Play il pattern riparte dal primo
 
 ## Se qualcosa non va
 
-- **Nessun impulso**: Live deve essere in Play. Controlla che l'indicatore R si muova e che la traccia esca su Ext. Out 3/4.
+- **Nessun impulso**: Live deve essere in Play. Controlla che gli indicatori si muovano e che la traccia esca sull'uscita del clock.
 - **L'indicatore si muove ma il DFAM non avanza**: alza Livello o Impulso, e controlla che in UA Console le uscite
   Line 3/4 ricevano il segnale da Live.
-- **Click nelle casse**: la traccia sta andando al Master invece che a Ext. Out 3/4.
+- **Click nelle casse**: la traccia sta andando al Master invece che all'uscita del clock.
 
 ## Sviluppo
 

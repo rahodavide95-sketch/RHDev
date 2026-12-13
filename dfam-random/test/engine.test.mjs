@@ -9,8 +9,9 @@ const SR = 48000;
 const BEAT = 24000; // campioni per beat a 120 bpm e 48 kHz
 const SIXTEENTH = BEAT / 4;
 
+// La maggior parte dei test guarda gli impulsi su R e la CV su L (trigside 1).
 function engine(overrides = {}, seed = 7) {
-  return create({ samplerate: SR, random: mulberry32(seed), overrides });
+  return create({ samplerate: SR, random: mulberry32(seed), overrides: { trigside: 1, ...overrides } });
 }
 
 // Step del pattern (0-based) di ogni onset, ricavato dall'uscita out3.
@@ -27,9 +28,9 @@ test("densita 100%: un impulso esatto per ogni sedicesimo", () => {
   for (let k = 1; k < on.length; k++) assert.equal(on[k], k * SIXTEENTH);
   // impulsi da 10 ms
   assert.ok(highLengths(out.R).every((len) => len === 480));
-  // livello 80% sull'uscita R, niente impulsi su L
-  assert.ok(Math.abs(out.R.reduce((a, b) => Math.max(a, b), 0) - 0.8) < 1e-9);
-  assert.equal(onsets(out.L.map((v) => (v > 0.79 ? v : 0))).length, 0);
+  // livello 75% sull'uscita R, niente impulsi su L
+  assert.ok(Math.abs(out.R.reduce((a, b) => Math.max(a, b), 0) - 0.75) < 1e-9);
+  assert.equal(onsets(out.L.map((v) => (v > 0.74 ? v : 0))).length, 0);
 });
 
 test("pattern fisso con mutazione 0: ogni giro uguale al precedente", () => {
@@ -218,4 +219,16 @@ test("lunghezza 5 su 1/16: il pattern si ripete ogni 5 step (poliritmo)", () => 
   const steps = out.step.filter((s, i) => i % SIXTEENTH === 100);
   for (let i = 5; i < steps.length; i++) assert.equal(steps[i], steps[i - 5]);
   assert.deepEqual(steps.slice(0, 5), [1, 2, 3, 4, 5]);
+});
+
+test("uscita mono (L+R): impulsi uguali sui due canali, livello pieno sull'uscita mono di Live", () => {
+  const e = create({ samplerate: SR, random: mulberry32(7), overrides: { density: 100 } }); // trigside di partenza: 2
+  assert.equal(e.P.trigside, 2);
+  const out = render(e, [{ play: true, beats: 2 }]);
+  assert.deepEqual(out.L, out.R);
+  // Live somma L e R e abbassa di 6 dB quando una traccia stereo va su un'uscita mono
+  const mono = out.L.map((v, i) => (v + out.R[i]) * 0.5);
+  assert.equal(onsets(mono).length, 8);
+  assert.ok(Math.abs(mono.reduce((a, b) => Math.max(a, b), 0) - 0.75) < 1e-9);
+  assert.ok(mono.every((v) => v === 0 || Math.abs(v - 0.75) < 1e-9), "nella modalita mono non passa la CV");
 });

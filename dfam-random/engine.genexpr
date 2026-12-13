@@ -1,0 +1,235 @@
+// DFAM Random: motore gen~ (GenExpr)
+//
+// in1  : fase del beat da plugphasor~ (rampa 0..1 per ogni quarto, 0 a trasporto fermo)
+// out1 : canale L della traccia
+// out2 : canale R della traccia
+// out3 : step corrente del pattern (1..N), 0 a trasporto fermo
+//
+// Un canale porta gli impulsi di trigger (per ADV/CLOCK o TRIGGER del DFAM),
+// l'altro una CV casuale che cambia a ogni step che suona.
+// Le History si leggono tutte all'inizio e si scrivono tutte alla fine,
+// cosi il risultato non dipende da quando gen~ aggiorna i valori.
+
+hash3(s, i, k) {
+	x = sin(s * 12.9898 + i * 78.233 + k * 37.719 + 0.618) * 43758.5453;
+	return x - floor(x);
+}
+
+Param steprate(1);     // 0 = 1/8, 1 = 1/16, 2 = 1/32, 3 = 1/8T, 4 = 1/16T
+Param plen(16);        // passi del pattern, 1..64
+Param density(50);     // % di step che suonano
+Param mutate(0);       // % di probabilita che uno step cambi quando viene suonato
+Param ratchet(0);      // % di step con colpi ripetuti
+Param ratchetmax(0);   // 0 = x2, 1 = fino a x3, 2 = fino a x4
+Param swing(50);       // 50 = dritto, 75 = massimo
+Param anchor(1);       // 1 = il primo step suona sempre
+Param seed(1);         // stesso seed = stesso pattern di partenza
+Param cvdepth(50);     // % di escursione della CV
+Param cvoffset(0);     // % di spostamento della CV (-100..100)
+Param cvsteps(0);      // 0 = CV continua, 2..24 = CV a gradini
+Param glide(0);        // ms di portamento della CV
+Param pwidth(10);      // ms di durata dell'impulso
+Param trglevel(80);    // % di livello dell'impulso
+Param trigside(1);     // 0 = impulsi su L, 1 = impulsi su R
+
+Data dact(64);
+Data dcv(64);
+Data drat(64);
+Data dnum(64);
+
+History hprevph(0);
+History hstill(100000);
+History hwasrun(0);
+History hbeats(0);
+History hgs0(0);
+History hprevgs(-1);
+History hprevsub(0);
+History hcuract(0);
+History hcurn(1);
+History hpleft(0);
+History hcvtgt(0);
+History hcvval(0);
+History hlastseed(-1);
+History hinc(0);
+
+// copie locali dello stato
+ph = in1;
+beats = hbeats;
+gs0 = hgs0;
+prevgs = hprevgs;
+prevsub = hprevsub;
+curact = hcuract;
+curn = hcurn;
+pleft = hpleft;
+cvtgt = hcvtgt;
+cvval = hcvval;
+binc = hinc;
+lastseed = hlastseed;
+
+// variabili usate dentro i blocchi
+act = 0;
+late = 0;
+rmax = 2;
+nsub = 1;
+sb = 0;
+fire = 0;
+stepfire = 0;
+pa = 0;
+pc = 0;
+pr = 0;
+pn = 0;
+u = 0;
+lv = 0;
+bs = 0;
+subn = 0;
+wsm = 0;
+k = 0;
+lp = 0;
+sdur = 1;
+
+// 1. pattern di partenza dal seed
+sd = floor(seed);
+if (sd != lastseed) {
+	for (i = 0; i < 64; i += 1) {
+		poke(dact, hash3(sd, i, 1), i);
+		poke(dcv, hash3(sd, i, 2), i);
+		poke(drat, hash3(sd, i, 3), i);
+		poke(dnum, hash3(sd, i, 4), i);
+	}
+	lastseed = sd;
+}
+
+// 2. trasporto: la rampa avanza solo quando Live suona
+d = ph - hprevph;
+wrapped = d < -0.5;
+dd = wrapped ? d + 1 : d;
+fwd = dd > 0 && dd < 0.001;
+still = fwd ? 0 : min(hstill + 1, 100000);
+runnow = still < 256;
+starting = fwd && !hwasrun;
+
+if (starting) {
+	beats = 0;
+	binc = dd;
+} else if (fwd) {
+	if (wrapped) {
+		beats = beats + 1;
+	}
+	binc = binc + (dd - binc) * 0.01;
+}
+
+// 3. posizione in step, con swing sugli step dispari
+rsel = floor(steprate + 0.5);
+spb = rsel == 0 ? 2 : (rsel == 2 ? 8 : (rsel == 3 ? 3 : (rsel == 4 ? 6 : 4)));
+sw = clamp((swing - 50) / 50, 0, 0.5);
+pos = (beats + ph) * spb;
+pair = floor(pos * 0.5);
+w = pos - pair * 2;
+if (w < 1 + sw) {
+	k = 0;
+	lp = w / (1 + sw);
+	sdur = 1 + sw;
+} else {
+	k = 1;
+	lp = (w - 1 - sw) / (1 - sw);
+	sdur = 1 - sw;
+}
+gs = pair * 2 + k;
+
+if (starting) {
+	// il pattern riparte dal primo step quando premi Play
+	gs0 = lp > 0.1 ? gs + 1 : gs;
+	prevgs = -1000000;
+}
+
+nlen = clamp(floor(plen + 0.5), 1, 64);
+gsr = gs - gs0;
+idx = gsr - floor(gsr / nlen) * nlen;
+
+// 4. step nuovo: mutazione, decisione, ratchet
+if (fwd) {
+	if (gs != prevgs) {
+		pa = peek(dact, idx);
+		pc = peek(dcv, idx);
+		pr = peek(drat, idx);
+		pn = peek(dnum, idx);
+		if ((noise() * 0.5 + 0.5) * 100 < mutate) {
+			pa = noise() * 0.5 + 0.5;
+			pc = noise() * 0.5 + 0.5;
+			pr = noise() * 0.5 + 0.5;
+			pn = noise() * 0.5 + 0.5;
+			poke(dact, pa, idx);
+			poke(dcv, pc, idx);
+			poke(drat, pr, idx);
+			poke(dnum, pn, idx);
+		}
+		act = pa * 100 < density;
+		if (anchor > 0.5 && idx == 0) {
+			act = 1;
+		}
+		nsub = 1;
+		if (pr * 100 < ratchet) {
+			rmax = clamp(floor(ratchetmax + 0.5), 0, 2) + 2;
+			nsub = 2 + floor(pn * (rmax - 1));
+		}
+		late = lp > 0.1;
+		curact = act && !late;
+		curn = nsub;
+		prevsub = 0;
+		prevgs = gs;
+		if (curact) {
+			fire = 1;
+			stepfire = 1;
+		}
+	} else if (curact && curn > 1) {
+		sb = floor(lp * curn);
+		if (sb > prevsub && sb < curn) {
+			fire = 1;
+			prevsub = sb;
+		}
+	}
+}
+
+// 5. impulso: mai piu lungo di meta della distanza tra due colpi
+if (fire) {
+	bs = binc > 0 ? 1 / binc : 1000000;
+	subn = bs / spb * sdur / max(curn, 1);
+	wsm = min(mstosamps(clamp(pwidth, 0.5, 100)), floor(subn * 0.5));
+	pleft = max(wsm, 1);
+}
+tval = pleft > 0 ? clamp(trglevel, 0, 100) / 100 : 0;
+pleft = max(pleft - 1, 0);
+
+// 6. CV: nuovo valore a ogni step che suona
+if (stepfire) {
+	u = pc;
+	lv = floor(cvsteps + 0.5);
+	if (lv >= 2) {
+		u = floor(u * lv) / (lv - 1);
+	}
+	cvtgt = clamp(cvoffset / 100 + u * cvdepth / 100, -1, 1);
+}
+gm = glide > 0 ? 1 - exp(-3 / max(mstosamps(glide), 1)) : 1;
+cvval = cvval + (cvtgt - cvval) * gm;
+
+// 7. uscite
+ts = trigside > 0.5;
+out1 = ts ? cvval : tval;
+out2 = ts ? tval : cvval;
+out3 = runnow ? idx + 1 : 0;
+
+// 8. stato per il prossimo campione
+hprevph = ph;
+hstill = still;
+hwasrun = runnow;
+hbeats = beats;
+hgs0 = gs0;
+hprevgs = prevgs;
+hprevsub = prevsub;
+hcuract = curact;
+hcurn = curn;
+hpleft = pleft;
+hcvtgt = cvtgt;
+hcvval = cvval;
+hlastseed = lastseed;
+hinc = binc;
